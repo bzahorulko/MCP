@@ -1,0 +1,43 @@
+{
+  "tools": [
+    "compare_equipment",
+    "evaluate_equipment",
+    "list_equipment"
+  ],
+  "index": {
+    "BASE": 35.0,
+    "ECO": 66.8,
+    "POWER": 35.4,
+    "SILENT": 59.0
+  },
+  "comparisons": [
+    {
+      "first": "ECO",
+      "second": "BASE",
+      "index_difference": 31.8,
+      "total_cost_difference_uah": -2250,
+      "higher_index": "ECO"
+    },
+    {
+      "first": "SILENT",
+      "second": "ECO",
+      "index_difference": -7.8,
+      "total_cost_difference_uah": 15750,
+      "higher_index": "ECO"
+    },
+    {
+      "first": "POWER",
+      "second": "BASE",
+      "index_difference": 0.4,
+      "total_cost_difference_uah": 15750,
+      "higher_index": "POWER"
+    },
+    {
+      "first": "SILENT",
+      "second": "POWER",
+      "index_difference": 23.6,
+      "total_cost_difference_uah": -2250,
+      "higher_index": "SILENT"
+    }
+  ]
+}

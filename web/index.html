@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equipment Selection MCP</title>
+<style>
+  :root { --ink:#17302f; --muted:#587170; --line:#cfdcda; --bg:#f3f7f6; --card:#fff; --accent:#0b7a75; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:980px; margin:0 auto; padding:32px 16px 48px; }
+  h1 { margin:0; font-size:30px; line-height:1.2; }
+  h2 { font-size:20px; margin:32px 0 12px; }
+  p { margin:8px 0; } .muted { color:var(--muted); }
+  .mode { border-left:4px solid var(--accent); background:var(--card); padding:10px 14px; margin:16px 0; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .stat,.panel { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; }
+  .stat b { display:block; font-size:26px; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; background:var(--card); }
+  th,td { padding:10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  th:first-child,td:first-child { text-align:left; }
+  th { font-size:14px; color:var(--muted); font-weight:600; }
+  .bar { height:8px; background:var(--line); border-radius:4px; min-width:90px; }
+  .bar i { display:block; height:100%; background:var(--accent); border-radius:4px; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin-bottom:12px; }
+  label { font-size:14px; color:var(--muted); }
+  select,button { display:block; font:inherit; padding:9px 12px; border-radius:6px; border:1px solid var(--muted); background:#fff; color:var(--ink); }
+  button { background:var(--accent); border-color:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Вибір обладнання</h1>
+  <p class="muted" id="category"></p>
+  <div class="mode" id="mode">Завантаження…</div>
+  <div class="stats" id="stats"></div>
+  <h2>Моделі та індекс</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Модель</th><th>Ціна, грн</th><th>кВт·год/рік</th><th>Шум, дБ</th><th>Площа, м²</th><th>Гарантія, р.</th><th>Витрати за 5 р., грн</th><th>Індекс</th><th></th></tr></thead>
+    <tbody id="rows"></tbody></table></div>
+  <h2>Порівняння двох моделей</h2>
+  <div class="panel">
+    <div class="controls">
+      <label>Перша<select id="first"></select></label>
+      <label>Друга<select id="second"></select></label>
+      <button id="go">Порівняти</button>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </div>
+  <p class="muted">Індекс умовний (0–100): ціна 35%, енергоспоживання 25%, шум 15%, площа 15%, гарантія 10%. Витрати за 5 років – ціна плюс електроенергія за умовним тарифом 5 грн/кВт·год.</p>
+</main>
+<script src="calc.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString("uk-UA");
+const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+let data = null; // заповнюється лише у статичному режимі
+
+async function load() {
+  try {
+    const r = await fetch("api/overview");
+    if (!r.ok) throw 0;
+    const o = await r.json();
+    $("mode").textContent = "Режим: Python + MCP. Розрахунки виконують інструменти MCP-сервера. " + o.note;
+    return o;
+  } catch {
+    data = await (await fetch("../data/equipment.json")).json();
+    $("mode").textContent = "Режим: публічна демонстрація. Ті самі формули виконує JavaScript, MCP-сервер запускається локально. " + data.note;
+    return Calc.overview(data);
+  }
+}
+
+async function compare() {
+  const a = $("first").value, b = $("second").value;
+  if (a === b) { $("result").textContent = "Оберіть дві різні моделі."; return; }
+  $("go").disabled = true;
+  try {
+    let c;
+    if (data) c = Calc.compare(data, a, b);
+    else {
+      const r = await fetch(`api/compare?first=${a}&second=${b}`);
+      if (!r.ok) throw 0;
+      c = await r.json();
+    }
+    const d = c.differences;
+    $("result").innerHTML = `<p><b>${a} відносно ${b}:</b> індекс ${sign(c.index_difference)}. ` +
+      (c.higher_index === "TIE" ? "Індекси рівні." : `Вищий індекс має ${c.higher_index}.`) + `</p>
+      <p>Ціна ${sign(d.price_uah)} грн; енергоспоживання ${sign(d.energy_kwh_year)} кВт·год/рік; шум ${sign(d.noise_db)} дБ; площа ${sign(d.area_m2)} м²; гарантія ${sign(d.warranty_years)} р.; витрати за 5 років ${sign(c.total_cost_difference_uah)} грн.</p>`;
+  } catch { $("result").textContent = "Не вдалося виконати порівняння. Перевірте, чи працює сервер."; }
+  $("go").disabled = false;
+}
+
+load().then((o) => {
+  $("category").textContent = o.category;
+  const ev = Object.fromEntries(o.evaluations.map((e) => [e.id, e]));
+  const best = o.evaluations.reduce((x, y) => (y.index > x.index ? y : x));
+  const cheap = o.evaluations.reduce((x, y) => (y.total_cost_uah < x.total_cost_uah ? y : x));
+  const quiet = o.items.reduce((x, y) => (y.noise_db < x.noise_db ? y : x));
+  $("stats").innerHTML = [
+    ["Моделей", o.items.length, "у наборі"],
+    ["Найвищий індекс", fmt(best.index), best.id],
+    ["Найменші витрати за 5 р.", fmt(cheap.total_cost_uah) + " грн", cheap.id],
+    ["Найтихіша", quiet.noise_db + " дБ", quiet.id],
+  ].map(([t, v, s]) => `<div class="stat"><span class="muted">${t}</span><b>${v}</b>${s}</div>`).join("");
+  $("rows").innerHTML = o.items.map((i) => `<tr><td><b>${i.id}</b><br>${i.name}</td><td>${fmt(i.price_uah)}</td><td>${i.energy_kwh_year}</td><td>${i.noise_db}</td><td>${i.area_m2}</td><td>${i.warranty_years}</td><td>${fmt(ev[i.id].total_cost_uah)}</td><td><b>${fmt(ev[i.id].index)}</b></td><td><div class="bar"><i style="width:${ev[i.id].index}%"></i></div></td></tr>`).join("");
+  const opts = o.items.map((i) => `<option>${i.id}</option>`).join("");
+  $("first").innerHTML = $("second").innerHTML = opts;
+  $("first").value = "ECO"; $("second").value = "BASE";
+  $("go").onclick = compare;
+  compare();
+}).catch(() => { $("mode").textContent = "Не вдалося завантажити дані."; });
+</script>
+</body>
+</html>

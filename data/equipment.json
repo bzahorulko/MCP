@@ -1,0 +1,21 @@
+{
+  "note": "Синтетичні навчальні дані. Моделі, ціни та характеристики вигадані.",
+  "category": "Кондиціонери для навчальної аудиторії",
+  "assumptions": {
+    "tariff_uah_per_kwh": 5.0,
+    "years": 5
+  },
+  "criteria": {
+    "price_uah": {"label": "Ціна", "unit": "грн", "weight": 0.35, "better": "min"},
+    "energy_kwh_year": {"label": "Енергоспоживання", "unit": "кВт·год/рік", "weight": 0.25, "better": "min"},
+    "noise_db": {"label": "Рівень шуму", "unit": "дБ", "weight": 0.15, "better": "min"},
+    "area_m2": {"label": "Площа охолодження", "unit": "м²", "weight": 0.15, "better": "max"},
+    "warranty_years": {"label": "Гарантія", "unit": "р.", "weight": 0.10, "better": "max"}
+  },
+  "equipment": [
+    {"id": "BASE", "name": "Базова модель", "price_uah": 24000, "energy_kwh_year": 980, "noise_db": 34, "area_m2": 35, "warranty_years": 2},
+    {"id": "ECO", "name": "Економна інверторна", "price_uah": 31000, "energy_kwh_year": 610, "noise_db": 24, "area_m2": 35, "warranty_years": 5},
+    {"id": "POWER", "name": "Підвищеної потужності", "price_uah": 42000, "energy_kwh_year": 890, "noise_db": 31, "area_m2": 60, "warranty_years": 3},
+    {"id": "SILENT", "name": "Тиха преміальна", "price_uah": 48000, "energy_kwh_year": 560, "noise_db": 19, "area_m2": 50, "warranty_years": 5}
+  ]
+}
